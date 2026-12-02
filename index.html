@@ -528,11 +528,17 @@ async function subscribePush() {
     applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
   });
 
-  await fetch(SERVER_SUBSCRIBE_URL, {
+  const response = await fetch(SERVER_SUBSCRIBE_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(sub.toJSON()),
   });
+
+  if (!response.ok) {
+    setStatus("רישום המנוי לשרת נכשל (HTTP " + response.status + ")", false);
+    log("Subscription server rejected registration:", response.status);
+    return;
+  }
 
   setStatus("נוצר מנוי Push ✓");
   log("Subscription:", sub.toJSON());
@@ -559,7 +565,10 @@ function getParam(name) {
 function parseBody(body) {
   const out = {};
   body.split(";").forEach(p => {
-    const [k, v] = p.split("=");
+    const separator = p.indexOf("=");
+    if (separator < 0) return;
+    const k = p.slice(0, separator);
+    const v = p.slice(separator + 1);
     if (k && v) out[k.trim()] = v.trim();
   });
   return out;
@@ -612,8 +621,8 @@ function createSingleAnimation(name) {
 ========================= */
 
 window.addEventListener("load", () => {
-  const pushUrl = decodeURIComponent(getParam("pushUrl"));
-  const pushBody = decodeURIComponent(getParam("pushBody"));
+  const pushUrl = getParam("pushUrl");
+  const pushBody = getParam("pushBody");
 
   document.getElementById("pushUrlBox").textContent = pushUrl ? pushUrl : "—";
   document.getElementById("pushRaw").textContent = pushBody ? pushBody : "—";
